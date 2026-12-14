@@ -3,8 +3,8 @@ CREATE DATABASE clinic_management;
 USE clinic_management;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS Appointment;
 DROP TABLE IF EXISTS MedicalRecord;
+DROP TABLE IF EXISTS Appointment;
 DROP TABLE IF EXISTS Room;
 DROP TABLE IF EXISTS RoomType;
 DROP TABLE IF EXISTS Nurse;
@@ -58,6 +58,7 @@ CREATE TABLE Management (
     userId INT PRIMARY KEY,
     departmentId INT NOT NULL,
     adminLevel INT NOT NULL,
+    roleTitle VARCHAR(100) NULL,
     CONSTRAINT fk_management_staff
         FOREIGN KEY (userId) REFERENCES Staff(userId)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -115,21 +116,9 @@ CREATE TABLE Room (
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE MedicalRecord (
-    recordId INT PRIMARY KEY,
-    patientId INT NOT NULL,
-    createdDate DATE NOT NULL,
-    diagnosis VARCHAR(255) NOT NULL,
-    notes TEXT NULL,
-    CONSTRAINT fk_medical_record_patient
-        FOREIGN KEY (patientId) REFERENCES Patient(userId)
-        ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
 CREATE TABLE Appointment (
     aptId INT AUTO_INCREMENT PRIMARY KEY,
     patientId INT NOT NULL,
-    recordId INT NOT NULL,
     doctorId INT NOT NULL,
     roomNo INT NOT NULL,
     aptDate DATE NOT NULL,
@@ -144,9 +133,6 @@ CREATE TABLE Appointment (
     CONSTRAINT fk_apt_patient
         FOREIGN KEY (patientId) REFERENCES Patient(userId)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_apt_record
-        FOREIGN KEY (recordId) REFERENCES MedicalRecord(recordId)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_apt_doctor
         FOREIGN KEY (doctorId) REFERENCES Doctor(userId)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -159,4 +145,19 @@ CREATE TABLE Appointment (
         UNIQUE KEY (roomNo, activeRoomDate, activeRoomHour),
     CONSTRAINT uq_doctor_hourly_slot
         UNIQUE KEY (doctorId, activeDoctorDate, activeDoctorHour)
+);
+
+CREATE TABLE MedicalRecord (
+    recordId INT AUTO_INCREMENT PRIMARY KEY,
+    patientId INT NOT NULL,
+    appointmentId INT NULL,
+    createdDate DATE NOT NULL,
+    diagnosis VARCHAR(255) NOT NULL,
+    notes TEXT NULL,
+    CONSTRAINT fk_medical_record_patient
+        FOREIGN KEY (patientId) REFERENCES Patient(userId)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_medical_record_appointment
+        FOREIGN KEY (appointmentId) REFERENCES Appointment(aptId)
+        ON DELETE SET NULL ON UPDATE CASCADE
 );

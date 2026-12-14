@@ -1,8 +1,8 @@
 USE clinic_management;
 
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE Appointment;
 TRUNCATE TABLE MedicalRecord;
+TRUNCATE TABLE Appointment;
 TRUNCATE TABLE Room;
 TRUNCATE TABLE RoomType;
 TRUNCATE TABLE Nurse;
@@ -17,16 +17,16 @@ TRUNCATE TABLE `User`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO `User` (userId, name, email, telNum) VALUES
-(1, 'Alice Smith', 'alice@mail.com', 812222222),
+(1, 'Alice Smith', 'alice@mail.com', 628122222222),
 (2, 'Bob Jones', 'bob@mail.com', NULL),
-(3, 'Carol Danvers', 'carol@clinic.com', 814444444),
-(4, 'David Banner', 'david@clinic.com', 815555555),
-(5, 'Emma Watson', 'emma@clinic.com', 816666666),
-(6, 'Frank Castle', 'frank@clinic.com', 817777777);
+(3, 'Carol Danvers', 'carol@clinic.com', 628144444444),
+(4, 'David Banner', 'david@clinic.com', 628155555555),
+(5, 'Emma Watson', 'emma@clinic.com', 628166666666),
+(6, 'Frank Castle', 'frank@clinic.com', 628177777777);
 
 INSERT INTO Patient (userId, dob, gender, address, emergencyContact) VALUES
-(1, '1990-05-12', 'Female', '123 Main St', 811111111),
-(2, '1985-11-20', 'Male', '456 Oak Ave', 813333333);
+(1, '1990-05-12', 'Female', '123 Main St', 628111111111),
+(2, '1985-11-20', 'Male', '456 Oak Ave', 628133333333);
 
 INSERT INTO Staff (userId, salary, hireDate, bossId) VALUES
 (3, 15000.00, '2020-01-15', NULL),
@@ -37,8 +37,8 @@ INSERT INTO Staff (userId, salary, hireDate, bossId) VALUES
 INSERT INTO Department (departmentId, departmentName) VALUES
 (1, 'Operations');
 
-INSERT INTO Management (userId, departmentId, adminLevel) VALUES
-(6, 1, 2);
+INSERT INTO Management (userId, departmentId, adminLevel, roleTitle) VALUES
+(6, 1, 2, 'Shift Manager');
 
 INSERT INTO Specialization (specializationId, specializationName, consultFee) VALUES
 (1, 'Cardiology', 150.00);
@@ -61,11 +61,11 @@ INSERT INTO Room (roomNo, roomTypeId, isAvailable) VALUES
 (101, 1, 1),
 (102, 2, 1);
 
-INSERT INTO MedicalRecord (recordId, patientId, createdDate, diagnosis, notes) VALUES
-(10, 1, '2026-10-10', 'Routine cardiac checkup & follow-up', 'Monitor blood pressure'),
-(11, 2, '2026-10-10', 'Palpitations evaluation', 'Baseline ECG ordered');
+INSERT INTO Appointment (aptId, patientId, doctorId, roomNo, aptDate, aptHour, description, status, cancelledAt) VALUES
+(1, 1, 3, 101, '2026-10-10', '09:00:00', 'Checkup', 'SCHEDULED', NULL),
+(2, 2, 3, 101, '2026-10-10', '10:00:00', 'ECG', 'SCHEDULED', NULL),
+(3, 1, 4, 102, '2026-10-11', '11:00:00', 'Consultation', 'SCHEDULED', NULL);
 
-INSERT INTO Appointment (aptId, patientId, recordId, doctorId, roomNo, aptDate, aptHour, description, status, cancelledAt) VALUES
-(1, 1, 10, 3, 101, '2026-10-10', '09:00:00', 'Checkup', 'SCHEDULED', NULL),
-(2, 2, 11, 3, 101, '2026-10-10', '10:00:00', 'ECG', 'SCHEDULED', NULL),
-(3, 1, 10, 4, 102, '2026-10-11', '11:00:00', 'Consultation', 'SCHEDULED', NULL);
+INSERT INTO MedicalRecord (recordId, patientId, appointmentId, createdDate, diagnosis, notes) VALUES
+(10, 1, 1, '2026-10-10', 'Routine cardiac checkup & follow-up', 'Monitor blood pressure'),
+(11, 2, 2, '2026-10-10', 'Palpitations evaluation', 'Baseline ECG ordered');
