@@ -289,3 +289,69 @@ def update_medical_record(
     finally:
         cursor.close()
         conn.close()
+        
+@router.get("/me/appointments")
+def get_my_appointments(doctor: dict = Depends(require_doctor)):
+    doctor_id = doctor["userId"]
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT
+                a.aptId,
+                a.patientId,
+                a.doctorId,
+                a.roomNo,
+                a.aptDate,
+                a.aptHour,
+                a.status,
+                a.description,
+                pat_user.name AS patientName,
+                pat_user.email AS patientEmail,
+                rt.roomTypeName
+            FROM Appointment a
+            JOIN `User` pat_user ON pat_user.userId = a.patientId
+            LEFT JOIN Room r ON r.roomNo = a.roomNo
+            LEFT JOIN RoomType rt ON rt.roomTypeId = r.roomTypeId
+            WHERE a.doctorId = %s
+            ORDER BY a.aptDate DESC, a.aptHour DESC, a.aptId DESC
+            """,
+            (doctor_id,),
+        )
+        appointments = cursor.fetchall()
+
+        if appointments:
+            apt_ids = [apt["aptId"] for apt in appointments]
+            placeholders = ", ".join(["%s"] * len(apt_ids))
+            cursor.execute(
+                f"""
+                SELECT appointmentId, recordId
+                FROM MedicalRecord
+                WHERE appointmentId IN ({placeholders})
+                ORDER BY recordId ASC
+                """,
+                tuple(apt_ids),
+            )
+            records_by_apt = {}
+            for row in cursor.fetchall():
+                records_by_apt.setdefault(row["appointmentId"], []).append(row["recordId"])
+
+            for apt in appointments:
+                apt["recordIds"] = records_by_apt.get(apt["aptId"], [])
+        else:
+            for apt in appointments:
+                apt["recordIds"] = []
+
+        return {
+            "doctor_id": doctor_id,
+            "count": len(appointments),
+            "appointments": appointments,
+        }
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch assigned appointments: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
