@@ -61,6 +61,8 @@ class AdminRegisterPayload(BaseModel):
 
     department_id: Optional[int] = None
 
+def send_email(to_email: str, code: str) -> None:
+    print(f"Email sent to {to_email}: Your CMS code is {code}")
 
 def generate_pass(user_id: int) -> str:
     payload = f"{STARTUP_TS}:{user_id}:{AUTH_SALT}".encode("utf-8")
@@ -163,12 +165,15 @@ def register_guest(body: GuestRegisterPayload):
         )
         conn.commit()
 
+        code = generate_pass(user_id)
+        send_email(body.email, code)
+
         return {
             "user_id": user_id,
             "name": body.name,
             "email": body.email,
             "role": "patient",
-            "code": generate_pass(user_id),
+            "code": code,
         }
     except IntegrityError as exc:
         conn.rollback()
@@ -200,10 +205,13 @@ def request_2fa_code(body: RequestCodePayload):
             )
 
         user_id = user["userId"]
+        code = generate_pass(user_id)
+        send_email(body.email, code)
+
         return {
             "user_id": user_id,
             "email": body.email,
-            "code": generate_pass(user_id),
+            "code": code,
         }
     except HTTPException:
         raise
@@ -316,12 +324,15 @@ def register_by_admin(
                 )
 
         conn.commit()
+        code = generate_pass(new_user_id)
+        send_email(body.email, code)
+
         return {
             "user_id": new_user_id,
             "name": body.name,
             "email": body.email,
             "role": body.role,
-            "code": generate_pass(new_user_id),
+            "code": code,
         }
     except IntegrityError as exc:
         conn.rollback()

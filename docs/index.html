@@ -1,11 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Management System — Sign In</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+  />
 </head>
 <body>
-    Work in progress!
+  <main class="container">
+    <article>
+      <header>
+        <h1>Sign In</h1>
+        <p>Enter your email to receive a 2FA pass</p>
+      </header>
+
+      <div id="alert-box" role="alert" hidden></div>
+
+      <form id="email-form">
+        <label for="login-email">
+          Email Address
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            placeholder="you@example.com"
+            required
+          />
+        </label>
+        <button type="submit" id="send-code-btn">Continue</button>
+      </form>
+
+      <section id="otp-box" hidden>
+        <hr />
+        <form id="otp-form">
+          <p id="otp-hint"></p>
+          <label for="otp-code">
+            2FA Pass
+            <input
+              type="text"
+              id="otp-code"
+              name="code"
+              maxlength="16"
+              placeholder="Enter 2FA pass"
+              required
+            />
+          </label>
+          <button type="submit" id="login-btn">Login</button>
+        </form>
+      </section>
+
+      <footer>
+        <div class="grid">
+          <button type="button" class="secondary" id="bottom-login-btn">
+            Login
+          </button>
+          <a href="register.html" role="button" class="outline" id="register-link">
+            Register
+          </a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="scripts/common.js"></script>
+  <script src="scripts/index.js"></script>
 </body>
 </html>
