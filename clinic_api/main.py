@@ -1,8 +1,10 @@
 from fastapi import Depends, FastAPI
 from auth import get_current_user, router as auth_router
+from patients import router as patients_router
 
 app = FastAPI(title="Clinic Management System")
 app.include_router(auth_router)
+app.include_router(patients_router)
 
 
 @app.get("/health")
