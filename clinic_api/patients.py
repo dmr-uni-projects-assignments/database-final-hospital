@@ -183,6 +183,7 @@ def delete_my_account(current_user: dict = Depends(require_patient)):
             "deleted_medical_records": deleted_records,
         }
     except HTTPException:
+        conn.rollback()
         raise
     except Error as exc:
         conn.rollback()

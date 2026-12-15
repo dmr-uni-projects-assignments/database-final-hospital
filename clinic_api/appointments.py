@@ -360,6 +360,7 @@ def create_appointment(
             },
         }
     except HTTPException:
+        conn.rollback()
         raise
     except IntegrityError as exc:
         conn.rollback()
@@ -426,6 +427,7 @@ def update_appointment_status(
             "cancelledAt": cancelled_at.isoformat() if cancelled_at else None,
         }
     except HTTPException:
+        conn.rollback()
         raise
     except Error as exc:
         conn.rollback()

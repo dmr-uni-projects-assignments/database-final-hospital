@@ -245,14 +245,15 @@ def update_medical_record(
         updates = []
         params = []
 
-        if body.diagnosis is not None:
+        if "diagnosis" in body.model_fields_set and body.diagnosis is not None:
             updates.append("diagnosis = %s")
             params.append(body.diagnosis)
-        if body.notes is not None:
+        if "notes" in body.model_fields_set:
             updates.append("notes = %s")
             params.append(body.notes)
-        if body.appointment_id is not None:
-            _verify_appointment_for_patient(cursor, body.appointment_id, record["patientId"])
+        if "appointment_id" in body.model_fields_set:
+            if body.appointment_id is not None:
+                _verify_appointment_for_patient(cursor, body.appointment_id, record["patientId"])
             updates.append("appointmentId = %s")
             params.append(body.appointment_id)
 
