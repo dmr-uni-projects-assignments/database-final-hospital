@@ -51,6 +51,27 @@ class AdminUpdateMedicalRecordPayload(BaseModel):
     created_date: Optional[date] = None
 
 
+class CreateRoomPayload(BaseModel):
+    room_no: int
+    room_type_id: int
+    is_available: bool = True
+
+
+class CreateWardPayload(BaseModel):
+    ward_no: int
+    ward_name: str
+    floor: int
+
+
+class CreateSpecializationPayload(BaseModel):
+    specialization_name: str
+    consult_fee: float
+
+
+class CreateDepartmentPayload(BaseModel):
+    department_name: str
+
+
 def require_management_user(current_user: dict = Depends(get_current_user)) -> dict:
     if not current_user.get("is_management"):
         raise HTTPException(status_code=403, detail="Management access required")
@@ -91,6 +112,322 @@ def list_wards(_manager: dict = Depends(require_management_user)):
         return {"count": len(wards), "wards": wards}
     except Error as exc:
         raise HTTPException(status_code=500, detail=f"Failed to list wards: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.post("/wards", status_code=201)
+def create_ward(
+    body: CreateWardPayload,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            """
+            INSERT INTO Ward (wardNo, wardName, floor)
+            VALUES (%s, %s, %s)
+            """,
+            (body.ward_no, body.ward_name, body.floor),
+        )
+        conn.commit()
+        return {
+            "message": "Ward created",
+            "ward": {
+                "wardNo": body.ward_no,
+                "wardName": body.ward_name,
+                "floor": body.floor,
+            },
+        }
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Ward number or ward name already exists: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create ward: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.delete("/wards/{ward_no}")
+def delete_ward(
+    ward_no: int,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute("DELETE FROM Ward WHERE wardNo = %s", (ward_no,))
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Ward not found")
+        conn.commit()
+        return {"message": "Ward deleted", "wardNo": ward_no}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete ward while nurses are assigned to it: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to delete ward: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.post("/rooms", status_code=201)
+def create_room(
+    body: CreateRoomPayload,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "SELECT roomTypeId, roomTypeName FROM RoomType WHERE roomTypeId = %s",
+            (body.room_type_id,),
+        )
+        room_type = cursor.fetchone()
+        if not room_type:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Room type not found")
+
+        is_avail_int = 1 if body.is_available else 0
+        cursor.execute(
+            """
+            INSERT INTO Room (roomNo, roomTypeId, isAvailable)
+            VALUES (%s, %s, %s)
+            """,
+            (body.room_no, body.room_type_id, is_avail_int),
+        )
+        conn.commit()
+        return {
+            "message": "Room created",
+            "room": {
+                "roomNo": body.room_no,
+                "roomTypeId": body.room_type_id,
+                "roomTypeName": room_type["roomTypeName"],
+                "isAvailable": bool(is_avail_int),
+            },
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Room already exists or invalid room type: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create room: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.delete("/rooms/{room_no}")
+def delete_room(
+    room_no: int,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute("DELETE FROM Room WHERE roomNo = %s", (room_no,))
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Room not found")
+        conn.commit()
+        return {"message": "Room deleted", "roomNo": room_no}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete room while appointments reference it: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to delete room: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.post("/specializations", status_code=201)
+def create_specialization(
+    body: CreateSpecializationPayload,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            """
+            INSERT INTO Specialization (specializationName, consultFee)
+            VALUES (%s, %s)
+            """,
+            (body.specialization_name, body.consult_fee),
+        )
+        new_id = cursor.lastrowid
+        conn.commit()
+        return {
+            "message": "Specialization created",
+            "specialization": {
+                "specializationId": new_id,
+                "specializationName": body.specialization_name,
+                "consultFee": body.consult_fee,
+            },
+        }
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Specialization already exists or invalid fee: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=500, detail=f"Failed to create specialization: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.delete("/specializations/{specialization_id}")
+def delete_specialization(
+    specialization_id: int,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "DELETE FROM Specialization WHERE specializationId = %s",
+            (specialization_id,),
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Specialization not found")
+        conn.commit()
+        return {
+            "message": "Specialization deleted",
+            "specializationId": specialization_id,
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete specialization while doctors are assigned to it: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=500, detail=f"Failed to delete specialization: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.post("/departments", status_code=201)
+def create_department(
+    body: CreateDepartmentPayload,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "INSERT INTO Department (departmentName) VALUES (%s)",
+            (body.department_name,),
+        )
+        new_id = cursor.lastrowid
+        conn.commit()
+        return {
+            "message": "Department created",
+            "department": {
+                "departmentId": new_id,
+                "departmentName": body.department_name,
+            },
+        }
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Department name already exists: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=500, detail=f"Failed to create department: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.delete("/departments/{department_id}")
+def delete_department(
+    department_id: int,
+    _manager: dict = Depends(require_non_shift_manager),
+):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "DELETE FROM Department WHERE departmentId = %s",
+            (department_id,),
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Department not found")
+        conn.commit()
+        return {
+            "message": "Department deleted",
+            "departmentId": department_id,
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete department while management staff are assigned to it: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=500, detail=f"Failed to delete department: {exc}"
+        ) from exc
     finally:
         cursor.close()
         conn.close()
@@ -141,7 +478,10 @@ def assign_nurse_ward_and_shift(
     try:
         conn.start_transaction()
 
-        cursor.execute("SELECT userId, shiftHours, wardNo FROM Nurse WHERE userId = %s FOR UPDATE", (nurse_user_id,))
+        cursor.execute(
+            "SELECT userId, shiftHours, wardNo FROM Nurse WHERE userId = %s FOR UPDATE",
+            (nurse_user_id,),
+        )
         nurse = cursor.fetchone()
         if not nurse:
             conn.rollback()
