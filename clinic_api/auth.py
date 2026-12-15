@@ -1,23 +1,23 @@
+from datetime import date
 import os
 import time
 import zlib
-from typing import Optional
+from typing import Literal, Optional
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, Header, HTTPException
-from mysql.connector import Error
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from mysql.connector import Error, IntegrityError
 from pydantic import BaseModel, EmailStr
-from fastapi.security import APIKeyHeader
 
 from db import get_connection
 
 load_dotenv()
 
 STARTUP_TS = int(time.time())
-AUTH_SALT = os.getenv("AUTH_SALT", "clinic67")
+AUTH_SALT = os.getenv("AUTH_SALT", "dev-clinic-salt")
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-auth_header_scheme = APIKeyHeader(name="Authorization", auto_error=False)
+bearer_scheme = HTTPBearer(auto_error=False)
 
 class RequestCodePayload(BaseModel):
     email: EmailStr
@@ -26,6 +26,41 @@ class RequestCodePayload(BaseModel):
 class VerifyCodePayload(BaseModel):
     user_id: int
     code: str
+
+
+class GuestRegisterPayload(BaseModel):
+    name: str
+    email: EmailStr
+    tel_num: Optional[int] = None
+    dob: date
+    gender: str
+    address: str
+    emergency_contact: int
+
+
+class AdminRegisterPayload(BaseModel):
+    name: str
+    email: EmailStr
+    tel_num: Optional[int] = None
+    role: Literal["patient", "doctor", "nurse", "management"]
+
+    dob: Optional[date] = None
+    gender: Optional[str] = None
+    address: Optional[str] = None
+    emergency_contact: Optional[int] = None
+
+    salary: Optional[float] = None
+    hire_date: Optional[date] = None
+    boss_id: Optional[int] = None
+
+    specialization_id: Optional[int] = None
+
+    shift_hours: Optional[str] = None
+    ward_no: Optional[int] = None
+
+    department_id: Optional[int] = None
+    admin_level: Optional[int] = None
+    role_title: Optional[str] = None
 
 
 def generate_pass(user_id: int) -> str:
@@ -50,7 +85,8 @@ def fetch_user_with_roles(user_id: int) -> Optional[dict]:
                 (d.userId IS NOT NULL) AS is_doctor,
                 (n.userId IS NOT NULL) AS is_nurse,
                 (m.userId IS NOT NULL) AS is_management,
-                m.roleTitle AS management_role
+                m.adminLevel,
+                m.departmentId
             FROM `User` u
             LEFT JOIN Patient p ON p.userId = u.userId
             LEFT JOIN Staff s ON s.userId = u.userId
@@ -69,6 +105,84 @@ def fetch_user_with_roles(user_id: int) -> Optional[dict]:
         conn.close()
 
 
+def _validate_admin_payload(body: AdminRegisterPayload) -> None:
+    if body.role == "patient":
+        missing = [
+            field
+            for field, val in [
+                ("dob", body.dob),
+                ("gender", body.gender),
+                ("address", body.address),
+                ("emergency_contact", body.emergency_contact),
+            ]
+            if val is None
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Missing required patient fields: {', '.join(missing)}",
+            )
+        return
+
+    missing_staff = [
+        field
+        for field, val in [("salary", body.salary), ("hire_date", body.hire_date)]
+        if val is None
+    ]
+    if missing_staff:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Missing required staff fields: {', '.join(missing_staff)}",
+        )
+
+    if body.role == "doctor" and body.specialization_id is None:
+        raise HTTPException(status_code=422, detail="Missing specialization_id for doctor")
+    if body.role == "nurse" and (body.shift_hours is None or body.ward_no is None):
+        raise HTTPException(status_code=422, detail="Missing shift_hours or ward_no for nurse")
+    if body.role == "management" and (body.department_id is None or body.admin_level is None):
+        raise HTTPException(
+            status_code=422, detail="Missing department_id or admin_level for management"
+        )
+
+
+@router.post("/register", status_code=201)
+def register_guest(body: GuestRegisterPayload):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "INSERT INTO `User` (name, email, telNum) VALUES (%s, %s, %s)",
+            (body.name, body.email, body.tel_num),
+        )
+        user_id = cursor.lastrowid
+        cursor.execute(
+            """
+            INSERT INTO Patient (userId, dob, gender, address, emergencyContact)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (user_id, body.dob, body.gender, body.address, body.emergency_contact),
+        )
+        conn.commit()
+
+        return {
+            "user_id": user_id,
+            "name": body.name,
+            "email": body.email,
+            "role": "patient",
+            "code": generate_pass(user_id),
+        }
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(status_code=409, detail=f"Email already exists or invalid data: {exc}") from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Registration failed: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
 @router.post("/request-code")
 def request_2fa_code(body: RequestCodePayload):
     conn = get_connection()
@@ -79,34 +193,21 @@ def request_2fa_code(body: RequestCodePayload):
             (body.email,),
         )
         user = cursor.fetchone()
-
         if not user:
-            default_name = body.email.split("@")[0]
-            cursor.execute(
-                "INSERT INTO `User` (name, email, telNum) VALUES (%s, %s, NULL)",
-                (default_name, body.email),
+            raise HTTPException(
+                status_code=404,
+                detail="User not found. Please register first via /auth/register.",
             )
-            new_user_id = cursor.lastrowid
-            cursor.execute(
-                """
-                INSERT INTO Patient (userId, dob, gender, address, emergencyContact)
-                VALUES (%s, %s, %s, %s, %s)
-                """,
-                (new_user_id, "2000-01-01", "Unspecified", "TBD", 628000000000),
-            )
-            conn.commit()
-            user_id = new_user_id
-        else:
-            user_id = user["userId"]
 
-        code = generate_pass(user_id)
+        user_id = user["userId"]
         return {
             "user_id": user_id,
             "email": body.email,
-            "code": code,
+            "code": generate_pass(user_id),
         }
+    except HTTPException:
+        raise
     except Error as exc:
-        conn.rollback()
         raise HTTPException(status_code=500, detail=f"Auth request failed: {exc}") from exc
     finally:
         cursor.close()
@@ -123,18 +224,19 @@ def verify_2fa_code(body: VerifyCodePayload):
     if body.code.strip().lower() != expected:
         raise HTTPException(status_code=401, detail="Invalid or expired 2FA code")
 
-    token = f"{body.user_id}:{expected}"
     return {
-        "token": token,
+        "token": f"{body.user_id}:{expected}",
         "user": user,
     }
 
 
-def get_current_user(authorization: Optional[str] = Depends(auth_header_scheme)) -> dict:
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Missing Authorization header")
+def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> dict:
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(status_code=401, detail="Missing Authorization token")
 
-    raw_token = authorization.removeprefix("Bearer ").strip()
+    raw_token = credentials.credentials.strip()
     if ":" not in raw_token:
         raise HTTPException(status_code=401, detail="Invalid token format; expected userid:pass")
 
@@ -153,3 +255,83 @@ def get_current_user(authorization: Optional[str] = Depends(auth_header_scheme))
         raise HTTPException(status_code=401, detail="User no longer exists")
 
     return user
+
+
+def require_management(current_user: dict = Depends(get_current_user)) -> dict:
+    if not current_user.get("is_management"):
+        raise HTTPException(status_code=403, detail="Management access required")
+    return current_user
+
+
+@router.post("/admin/register", status_code=201)
+def register_by_admin(
+    body: AdminRegisterPayload,
+    _admin: dict = Depends(require_management),
+):
+    _validate_admin_payload(body)
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        conn.start_transaction()
+        cursor.execute(
+            "INSERT INTO `User` (name, email, telNum) VALUES (%s, %s, %s)",
+            (body.name, body.email, body.tel_num),
+        )
+        new_user_id = cursor.lastrowid
+
+        if body.role == "patient":
+            cursor.execute(
+                """
+                INSERT INTO Patient (userId, dob, gender, address, emergencyContact)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (new_user_id, body.dob, body.gender, body.address, body.emergency_contact),
+            )
+        else:
+            cursor.execute(
+                """
+                INSERT INTO Staff (userId, salary, hireDate, bossId)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (new_user_id, body.salary, body.hire_date, body.boss_id),
+            )
+            if body.role == "doctor":
+                cursor.execute(
+                    "INSERT INTO Doctor (userId, specializationId) VALUES (%s, %s)",
+                    (new_user_id, body.specialization_id),
+                )
+            elif body.role == "nurse":
+                cursor.execute(
+                    "INSERT INTO Nurse (userId, shiftHours, wardNo) VALUES (%s, %s, %s)",
+                    (new_user_id, body.shift_hours, body.ward_no),
+                )
+            elif body.role == "management":
+                cursor.execute(
+                    """
+                    INSERT INTO Management (userId, departmentId, adminLevel)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (new_user_id, body.department_id, body.admin_level),
+                )
+
+        conn.commit()
+        return {
+            "user_id": new_user_id,
+            "name": body.name,
+            "email": body.email,
+            "role": body.role,
+            "code": generate_pass(new_user_id),
+        }
+    except IntegrityError as exc:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Duplicate email or invalid foreign key reference: {exc}",
+        ) from exc
+    except Error as exc:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Admin registration failed: {exc}") from exc
+    finally:
+        cursor.close()
+        conn.close()
