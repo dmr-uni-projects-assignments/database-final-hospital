@@ -909,3 +909,148 @@ def admin_update_medical_record(
     finally:
         cursor.close()
         conn.close()
+        
+@router.get("/appointments")
+def list_all_appointments(_manager: dict = Depends(require_non_shift_manager)):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT
+                a.aptId,
+                a.patientId,
+                a.doctorId,
+                a.roomNo,
+                a.aptDate,
+                a.aptHour,
+                a.description,
+                a.status,
+                a.cancelledAt,
+                pat_u.name AS patientName,
+                doc_u.name AS doctorName,
+                rt.roomTypeName
+            FROM Appointment a
+            JOIN `User` pat_u ON pat_u.userId = a.patientId
+            JOIN `User` doc_u ON doc_u.userId = a.doctorId
+            LEFT JOIN Room r ON r.roomNo = a.roomNo
+            LEFT JOIN RoomType rt ON rt.roomTypeId = r.roomTypeId
+            ORDER BY a.aptDate DESC, a.aptHour DESC, a.aptId DESC
+            """
+        )
+        appointments = cursor.fetchall()
+        return {"count": len(appointments), "appointments": appointments}
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list appointments: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+        
+@router.get("/medical-records")
+def list_all_medical_records(_manager: dict = Depends(require_non_shift_manager)):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT
+                mr.recordId,
+                mr.patientId,
+                mr.appointmentId,
+                mr.createdDate,
+                mr.diagnosis,
+                mr.notes,
+                pat_u.name AS patientName,
+                a.aptDate,
+                a.aptHour
+            FROM MedicalRecord mr
+            JOIN `User` pat_u ON pat_u.userId = mr.patientId
+            LEFT JOIN Appointment a ON a.aptId = mr.appointmentId
+            ORDER BY mr.createdDate DESC, mr.recordId DESC
+            """
+        )
+        records = cursor.fetchall()
+        return {"count": len(records), "medical_records": records}
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list medical records: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+        
+@router.get("/rooms")
+def list_rooms(_manager: dict = Depends(require_management_user)):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT
+                r.roomNo,
+                r.roomTypeId,
+                rt.roomTypeName,
+                r.isAvailable
+            FROM Room r
+            LEFT JOIN RoomType rt ON rt.roomTypeId = r.roomTypeId
+            ORDER BY r.roomNo ASC
+            """
+        )
+        rooms = cursor.fetchall()
+        for room in rooms:
+            room["isAvailable"] = bool(room["isAvailable"])
+        return {"count": len(rooms), "rooms": rooms}
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list rooms: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+        
+@router.get("/specializations")
+def list_specializations(_manager: dict = Depends(require_management_user)):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT specializationId, specializationName, consultFee
+            FROM Specialization
+            ORDER BY specializationId ASC
+            """
+        )
+        specializations = cursor.fetchall()
+        return {"count": len(specializations), "specializations": specializations}
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list specializations: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@router.get("/departments")
+def list_departments(_manager: dict = Depends(require_management_user)):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT departmentId, departmentName
+            FROM Department
+            ORDER BY departmentId ASC
+            """
+        )
+        departments = cursor.fetchall()
+        return {"count": len(departments), "departments": departments}
+    except Error as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list departments: {exc}"
+        ) from exc
+    finally:
+        cursor.close()
+        conn.close()

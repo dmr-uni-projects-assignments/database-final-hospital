@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clinic Management System — Wards & Rooms</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <style>
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .facility-card {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-meta {
+            margin: 0 0 0.45rem 0;
+            word-break: break-word;
+        }
+
+        .card-actions {
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+        }
+
+        .card-actions button {
+            margin: 0;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <header class="top-bar">
+            <hgroup style="margin-bottom: 0;">
+                <h1>Wards & Rooms</h1>
+                <p>Create and delete clinic wards and rooms</p>
+            </hgroup>
+            <div>
+                <a href="management.html" role="button" class="secondary outline">Back to Hub</a>
+                <button type="button" class="secondary outline" id="refresh-btn">Refresh</button>
+                <button type="button" class="secondary outline" id="logout-btn">Sign Out</button>
+            </div>
+        </header>
+
+        <div id="alert-box" role="alert" hidden></div>
+
+        <!-- Wards Section -->
+        <section aria-labelledby="wards-heading">
+            <h2 id="wards-heading">Wards</h2>
+
+            <article>
+                <header><strong>Create Ward</strong></header>
+                <form id="create-ward-form">
+                    <div class="grid">
+                        <label for="ward-no">
+                            Ward Number
+                            <input type="number" min="1" id="ward-no" name="ward_no" placeholder="e.g. 1" required />
+                        </label>
+                        <label for="ward-name">
+                            Ward Name
+                            <input type="text" id="ward-name" name="ward_name" placeholder="e.g. Pediatric Ward"
+                                required />
+                        </label>
+                        <label for="ward-floor">
+                            Floor
+                            <input type="number" id="ward-floor" name="floor" placeholder="e.g. 2" required />
+                        </label>
+                    </div>
+                    <button type="submit" id="create-ward-btn">Add Ward</button>
+                </form>
+            </article>
+
+            <div id="wards-container">
+                <p>Loading wards...</p>
+            </div>
+        </section>
+
+        <!-- Rooms Section -->
+        <section aria-labelledby="rooms-heading">
+            <h2 id="rooms-heading">Rooms</h2>
+
+            <article>
+                <header><strong>Create Room</strong></header>
+                <form id="create-room-form">
+                    <div class="grid">
+                        <label for="room-no">
+                            Room Number
+                            <input type="number" min="1" id="room-no" name="room_no" placeholder="e.g. 101" required />
+                        </label>
+                        <label for="room-type-id">
+                            Room Type ID
+                            <input type="number" min="1" id="room-type-id" name="room_type_id" placeholder="e.g. 1"
+                                required />
+                        </label>
+                        <label for="room-available">
+                            Availability
+                            <select id="room-available" name="is_available">
+                                <option value="true" selected>Available</option>
+                                <option value="false">Unavailable</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="submit" id="create-room-btn">Add Room</button>
+                </form>
+            </article>
+
+            <div id="rooms-container">
+                <p>Loading rooms...</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="scripts/common.js"></script>
+    <script src="scripts/management-facilities.js"></script>
+</body>
+
+</html>

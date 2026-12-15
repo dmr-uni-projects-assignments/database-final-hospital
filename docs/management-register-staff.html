@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Management System - Register Staff</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+  />
+</head>
+<body>
+  <main class="container">
+    <article>
+      <header>
+        <h1>Staff Registration</h1>
+        <p>Register a new user as Doctor, Nurse, or Management</p>
+      </header>
+
+      <div id="alert-box" role="alert" hidden></div>
+
+      <form id="register-staff-form">
+        <div class="grid">
+          <label for="reg-role">
+            Role
+            <select id="reg-role" name="role" required>
+              <option value="doctor" selected>Doctor</option>
+              <option value="nurse">Nurse</option>
+              <option value="management">Management</option>
+            </select>
+          </label>
+
+          <label for="reg-name">
+            Full Name
+            <input
+              type="text"
+              id="reg-name"
+              name="name"
+              placeholder="Dr. Budi Santoso"
+              required
+            />
+          </label>
+        </div>
+
+        <div class="grid">
+          <label for="reg-email">
+            Email Address
+            <input
+              type="email"
+              id="reg-email"
+              name="email"
+              placeholder="budi@example.com"
+              required
+            />
+          </label>
+          <label for="reg-tel">
+            Phone Number (62...)
+            <input
+              type="number"
+              id="reg-tel"
+              name="tel_num"
+              placeholder="6281234567890"
+            />
+          </label>
+        </div>
+
+        <div class="grid">
+          <label for="reg-salary">
+            Salary
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              id="reg-salary"
+              name="salary"
+              placeholder="5000000"
+              required
+            />
+          </label>
+          <label for="reg-hire-date">
+            Hire Date
+            <input type="date" id="reg-hire-date" name="hire_date" required />
+          </label>
+          <label for="reg-boss-id">
+            Supervisor / Boss ID
+            <input
+              type="number"
+              min="1"
+              id="reg-boss-id"
+              name="boss_id"
+              placeholder="Optional"
+            />
+          </label>
+        </div>
+
+        <div id="doctor-fields">
+          <label for="reg-specialization-id">
+            Specialization ID
+            <input
+              type="number"
+              min="1"
+              id="reg-specialization-id"
+              name="specialization_id"
+              placeholder="e.g. 1"
+              required
+            />
+          </label>
+        </div>
+
+        <div id="nurse-fields" hidden>
+          <div class="grid">
+            <label for="reg-ward-no">
+              Ward Number
+              <input
+                type="number"
+                min="1"
+                id="reg-ward-no"
+                name="ward_no"
+                placeholder="e.g. 1"
+              />
+            </label>
+            <label for="reg-shift-hours">
+              Shift Hours
+              <input
+                type="text"
+                id="reg-shift-hours"
+                name="shift_hours"
+                placeholder="e.g. 07:00 - 15:00"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div id="management-fields" hidden>
+          <label for="reg-department-id">
+            Department ID
+            <input
+              type="number"
+              min="1"
+              id="reg-department-id"
+              name="department_id"
+              placeholder="e.g. 1"
+            />
+          </label>
+        </div>
+
+        <button type="submit" id="submit-register-staff-btn">Create Staff Account</button>
+      </form>
+
+      <div id="result-box" hidden></div>
+
+      <footer>
+        <div class="grid">
+          <a href="management.html" role="button" class="outline">
+            Back to Management
+          </a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="scripts/common.js"></script>
+  <script src="scripts/management-register-staff.js"></script>
+</body>
+</html>

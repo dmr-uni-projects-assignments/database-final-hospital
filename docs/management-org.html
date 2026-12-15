@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clinic Management System — Specializations & Departments</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <style>
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .org-card {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-meta {
+            margin: 0 0 0.45rem 0;
+            word-break: break-word;
+        }
+
+        .card-actions {
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+        }
+
+        .card-actions button {
+            margin: 0;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <header class="top-bar">
+            <hgroup style="margin-bottom: 0;">
+                <h1>Specializations & Departments</h1>
+                <p>View, create, and delete medical specializations and clinic departments</p>
+            </hgroup>
+            <div>
+                <a href="management.html" role="button" class="secondary outline">Back to Hub</a>
+                <button type="button" class="secondary outline" id="refresh-btn">Refresh</button>
+                <button type="button" class="secondary outline" id="logout-btn">Sign Out</button>
+            </div>
+        </header>
+
+        <div id="alert-box" role="alert" hidden></div>
+
+        <section aria-labelledby="specializations-heading">
+            <h2 id="specializations-heading">Specializations</h2>
+
+            <article>
+                <header><strong>Create Specialization</strong></header>
+                <form id="create-specialization-form">
+                    <div class="grid">
+                        <label for="specialization-name">
+                            Specialization Name
+                            <input type="text" id="specialization-name" name="specialization_name"
+                                placeholder="e.g. Cardiology" required />
+                        </label>
+                        <label for="consult-fee">
+                            Consultation Fee
+                            <input type="number" step="0.01" min="0" id="consult-fee" name="consult_fee"
+                                placeholder="e.g. 150000" required />
+                        </label>
+                    </div>
+                    <button type="submit" id="create-specialization-btn">Add Specialization</button>
+                </form>
+            </article>
+
+            <div id="specializations-container">
+                <p>Loading specializations...</p>
+            </div>
+        </section>
+
+        <section aria-labelledby="departments-heading">
+            <h2 id="departments-heading">Departments</h2>
+
+            <article>
+                <header><strong>Create Department</strong></header>
+                <form id="create-department-form">
+                    <label for="department-name">
+                        Department Name
+                        <input type="text" id="department-name" name="department_name" placeholder="e.g. Operations"
+                            required />
+                    </label>
+                    <button type="submit" id="create-department-btn">Add Department</button>
+                </form>
+            </article>
+
+            <div id="departments-container">
+                <p>Loading departments...</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="scripts/common.js"></script>
+    <script src="scripts/management-org.js"></script>
+</body>
+
+</html>
