@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Management System - Patient Registration</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+  />
+</head>
+<body>
+  <main class="container">
+    <article>
+      <header>
+        <h1>Patient Registration</h1>
+        <p>Create a new patient account</p>
+      </header>
+
+      <div id="alert-box" role="alert" hidden></div>
+
+      <form id="register-form">
+        <label for="reg-name">
+          Full Name
+          <input
+            type="text"
+            id="reg-name"
+            name="name"
+            placeholder="Budi Santoso"
+            required
+          />
+        </label>
+
+        <div class="grid">
+          <label for="reg-email">
+            Email Address
+            <input
+              type="email"
+              id="reg-email"
+              name="email"
+              placeholder="budi@example.com"
+              required
+            />
+          </label>
+          <label for="reg-tel">
+            Phone Number (62...)
+            <input
+              type="number"
+              id="reg-tel"
+              name="tel_num"
+              placeholder="6281234567890"
+            />
+          </label>
+        </div>
+
+        <div class="grid">
+          <label for="reg-dob">
+            Date of Birth
+            <input type="date" id="reg-dob" name="dob" required />
+          </label>
+          <label for="reg-gender">
+            Gender
+            <select id="reg-gender" name="gender" required>
+              <option value="" selected disabled>Select gender</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+        </div>
+
+        <label for="reg-address">
+          Address
+          <input
+            type="text"
+            id="reg-address"
+            name="address"
+            placeholder="Jl. Sudirman No. 12, Jakarta"
+            required
+          />
+        </label>
+
+        <label for="reg-emergency">
+          Emergency Contact (62...)
+          <input
+            type="number"
+            id="reg-emergency"
+            name="emergency_contact"
+            placeholder="6281987654321"
+            required
+          />
+        </label>
+
+        <button type="submit" id="submit-register-btn">Create Account</button>
+      </form>
+
+      <footer>
+        <div class="grid">
+          <a href="index.html" role="button" class="outline">
+            Back to Sign In
+          </a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="scripts/common.js"></script>
+  <script src="scripts/register.js"></script>
+</body>
+</html>
