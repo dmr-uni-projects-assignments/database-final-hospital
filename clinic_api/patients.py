@@ -164,20 +164,26 @@ def delete_my_account(current_user: dict = Depends(require_patient)):
     cursor = conn.cursor()
     try:
         conn.start_transaction()
+
+        cursor.execute("DELETE FROM MedicalRecord WHERE patientId = %s", (user_id,))
+        deleted_records = cursor.rowcount
+        cursor.execute("DELETE FROM Appointment WHERE patientId = %s", (user_id,))
+        deleted_appointments = cursor.rowcount
+
         cursor.execute("DELETE FROM `User` WHERE userId = %s", (user_id,))
         if cursor.rowcount == 0:
             conn.rollback()
             raise HTTPException(status_code=404, detail="User not found")
+
         conn.commit()
-        return {"message": "Account deleted", "user_id": user_id}
+        return {
+            "message": "Account and all associated records deleted",
+            "user_id": user_id,
+            "deleted_appointments": deleted_appointments,
+            "deleted_medical_records": deleted_records,
+        }
     except HTTPException:
         raise
-    except IntegrityError as exc:
-        conn.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Cannot delete account while appointments or medical records exist.",
-        ) from exc
     except Error as exc:
         conn.rollback()
         raise HTTPException(status_code=500, detail=f"Failed to delete account: {exc}") from exc
