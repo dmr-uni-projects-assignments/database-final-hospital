@@ -15,6 +15,15 @@ function hideAlert() {
   alertBox.textContent = "";
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 async function parseJsonSafe(res) {
   const text = await res.text();
   if (!text) return null;
@@ -31,60 +40,79 @@ function formatFee(fee) {
   return Number.isNaN(num) ? String(fee) : num.toLocaleString();
 }
 
+function formatHour(aptHour) {
+  if (aptHour === null || aptHour === undefined || aptHour === "") {
+    return "-";
+  }
+
+  if (typeof aptHour === "number" || /^\d+$/.test(String(aptHour).trim())) {
+    const totalSeconds = Number(aptHour);
+    if (!Number.isNaN(totalSeconds) && totalSeconds >= 0) {
+      const hours = Math.floor(totalSeconds / 3600) % 24;
+      return `${String(hours).padStart(2, "0")}:00`;
+    }
+  }
+
+  const raw = String(aptHour).trim();
+
+  const timeMatch = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/);
+  if (timeMatch) {
+    const hour = String(Number(timeMatch[1]) % 24).padStart(2, "0");
+    return `${hour}:00`;
+  }
+
+  return raw;
+}
+
 function renderAppointments(appointments) {
   const container = document.getElementById("appointments-container");
   if (!container) return;
 
   if (!Array.isArray(appointments) || appointments.length === 0) {
-    container.innerHTML = "<p>No active scheduled appointments.</p>";
+    container.innerHTML = "<article><p>No active scheduled appointments.</p></article>";
     return;
   }
 
-  const rowsHtml = appointments
+  const cardsHtml = appointments
     .map((apt) => {
-      const desc = apt.description ? String(apt.description) : "-";
+      const dateStr = escapeHtml(apt.aptDate ?? "-");
+      const hourStr = escapeHtml(formatHour(apt.aptHour));
+      const doctorStr = escapeHtml(apt.doctorName ?? "-");
+      const specStr = escapeHtml(apt.specializationName ?? "-");
+      const roomNoStr = escapeHtml(apt.roomNo ?? "-");
+      const roomTypeStr = escapeHtml(apt.roomTypeName ?? "-");
+      const feeStr = escapeHtml(formatFee(apt.consultFee));
+      const notesStr = escapeHtml(apt.description ?? "-");
+      const statusStr = escapeHtml(apt.status ?? "SCHEDULED");
+      const aptIdStr = escapeHtml(apt.aptId);
+
       return `
-        <tr>
-          <td>${apt.aptDate ?? "-"}</td>
-          <td>${apt.aptHour ?? "-"}</td>
-          <td>${apt.doctorName ?? "-"} (${apt.specializationName ?? "-"})</td>
-          <td>Room ${apt.roomNo ?? "-"} (${apt.roomTypeName ?? "-"})</td>
-          <td>${formatFee(apt.consultFee)}</td>
-          <td>${desc}</td>
-          <td>
+        <article class="apt-card">
+          <div>
+            <header>
+              <strong>${dateStr} · ${hourStr}</strong>
+              <p class="apt-meta"><small>Status: ${statusStr}</small></p>
+            </header>
+            <p class="apt-meta"><strong>Doctor:</strong> ${doctorStr} (${specStr})</p>
+            <p class="apt-meta"><strong>Room:</strong> Room ${roomNoStr} (${roomTypeStr})</p>
+            <p class="apt-meta"><strong>Fee:</strong> ${feeStr}</p>
+            <p class="apt-meta"><strong>Notes:</strong> ${notesStr}</p>
+          </div>
+          <footer>
             <button
               type="button"
               class="secondary outline cancel-apt-btn"
-              data-apt-id="${apt.aptId}"
+              data-apt-id="${aptIdStr}"
             >
-              Cancel
+              Cancel Appointment
             </button>
-          </td>
-        </tr>
+          </footer>
+        </article>
       `;
     })
     .join("");
 
-  container.innerHTML = `
-    <div style="overflow-x: auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Doctor</th>
-            <th>Room</th>
-            <th>Fee</th>
-            <th>Notes</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-        </tbody>
-      </table>
-    </div>
-  `;
+  container.innerHTML = `<div class="appointments-grid">${cardsHtml}</div>`;
 
   container.querySelectorAll(".cancel-apt-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -122,14 +150,14 @@ async function loadActiveAppointments() {
     const data = await parseJsonSafe(res);
     if (!res.ok) {
       if (container) {
-        container.innerHTML = `<p>${data?.detail || "Failed to load appointments."}</p>`;
+        container.innerHTML = `<article><p>${escapeHtml(data?.detail || "Failed to load appointments.")}</p></article>`;
       }
       return;
     }
     renderAppointments(data?.appointments || []);
   } catch (err) {
     if (err.message !== "Unauthorized" && container) {
-      container.innerHTML = `<p>${err.message || "Failed to load appointments."}</p>`;
+      container.innerHTML = `<article><p>${escapeHtml(err.message || "Failed to load appointments.")}</p></article>`;
     }
   }
 }

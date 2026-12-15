@@ -19,6 +19,29 @@
       gap: 1rem;
       flex-wrap: wrap;
     }
+    .appointments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .apt-card {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .apt-meta {
+      margin: 0 0 0.5rem 0;
+      word-break: break-word;
+    }
+    .apt-card footer {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+    }
+    .apt-card footer button {
+      margin: 0;
+      width: 100%;
+    }
     .bottom-tab-bar {
       position: fixed;
       left: 0;
@@ -72,14 +95,10 @@
     <div id="alert-box" role="alert" hidden></div>
 
     <section aria-labelledby="active-apts-heading">
-      <article>
-        <header>
-          <h2 id="active-apts-heading" style="margin-bottom: 0;">Active Appointments</h2>
-        </header>
-        <div id="appointments-container">
-          <p>Loading active appointments...</p>
-        </div>
-      </article>
+      <h2 id="active-apts-heading">Active Appointments</h2>
+      <div id="appointments-container">
+        <p>Loading active appointments...</p>
+      </div>
     </section>
   </main>
 
