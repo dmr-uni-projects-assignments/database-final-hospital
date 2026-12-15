@@ -57,8 +57,6 @@ CREATE TABLE Department (
 CREATE TABLE Management (
     userId INT PRIMARY KEY,
     departmentId INT NOT NULL,
-    adminLevel INT NOT NULL,
-    roleTitle VARCHAR(100) NULL,
     CONSTRAINT fk_management_staff
         FOREIGN KEY (userId) REFERENCES Staff(userId)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -132,7 +130,7 @@ CREATE TABLE Appointment (
     activeDoctorHour TIME GENERATED ALWAYS AS (IF(status = 'SCHEDULED', aptHour, NULL)) STORED,
     CONSTRAINT fk_apt_patient
         FOREIGN KEY (patientId) REFERENCES Patient(userId)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_apt_doctor
         FOREIGN KEY (doctorId) REFERENCES Doctor(userId)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -156,7 +154,7 @@ CREATE TABLE MedicalRecord (
     notes TEXT NULL,
     CONSTRAINT fk_medical_record_patient
         FOREIGN KEY (patientId) REFERENCES Patient(userId)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_medical_record_appointment
         FOREIGN KEY (appointmentId) REFERENCES Appointment(aptId)
         ON DELETE SET NULL ON UPDATE CASCADE

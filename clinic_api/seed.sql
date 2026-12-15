@@ -22,7 +22,9 @@ INSERT INTO `User` (userId, name, email, telNum) VALUES
 (3, 'Carol Danvers', 'carol@clinic.com', 628144444444),
 (4, 'David Banner', 'david@clinic.com', 628155555555),
 (5, 'Emma Watson', 'emma@clinic.com', 628166666666),
-(6, 'Frank Castle', 'frank@clinic.com', 628177777777);
+(6, 'Frank Castle', 'frank@clinic.com', 628177777777),
+(7, 'Grace Hopper', 'grace@clinic.com', 628188888888),
+(8, 'Alan Turing', 'alan@clinic.com', 628199999999);
 
 INSERT INTO Patient (userId, dob, gender, address, emergencyContact) VALUES
 (1, '1990-05-12', 'Female', '123 Main St', 628111111111),
@@ -32,20 +34,22 @@ INSERT INTO Staff (userId, salary, hireDate, bossId) VALUES
 (3, 15000.00, '2020-01-15', NULL),
 (4, 15000.00, '2021-03-10', 3),
 (5, 6000.00, '2022-05-01', 3),
-(6, 10000.00, '2019-08-01', NULL);
+(6, 10000.00, '2019-08-01', NULL),
+(7, 11000.00, '2020-02-01', 6),
+(8, 12000.00, '2018-06-01', NULL);
 
 INSERT INTO Department (departmentId, departmentName) VALUES
-(1, 'Operations');
+(1, 'Operations'),
+(2, 'Shift Manager'),
+(3, 'Administrator');
 
-INSERT INTO Management (userId, departmentId, adminLevel, roleTitle) VALUES
-(6, 1, 2, 'Shift Manager');
+INSERT INTO Management (userId, departmentId) VALUES
+(6, 1),
+(7, 2),
+(8, 3);
 
 INSERT INTO Specialization (specializationId, specializationName, consultFee) VALUES
 (1, 'Cardiology', 150.00);
-
-INSERT INTO Doctor (userId, specializationId) VALUES
-(3, 1),
-(4, 1);
 
 INSERT INTO Ward (wardNo, wardName, floor) VALUES
 (1, 'General Inpatient Ward', 1);
