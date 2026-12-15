@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Management System — Create Appointment</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+  />
+  <style>
+    .page-body {
+      padding-bottom: 5.5rem;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .bottom-tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--pico-card-background-color);
+      border-top: 1px solid var(--pico-muted-border-color);
+      padding: 0.6rem 1rem;
+      z-index: 20;
+    }
+    .bottom-tab-bar nav {
+      max-width: var(--pico-container-max-width, 1024px);
+      margin: 0 auto;
+    }
+    .bottom-tab-bar ul {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+    }
+    .bottom-tab-bar li {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .bottom-tab-bar a[role="button"] {
+      width: 100%;
+      margin: 0;
+      padding: 0.45rem 0.75rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="page-body">
+  <main class="container">
+    <header class="top-bar">
+      <hgroup style="margin-bottom: 0;">
+        <h1>Create Appointment</h1>
+        <p>Book a 1-hour appointment slot</p>
+      </hgroup>
+      <div>
+        <a href="patient.html" role="button" class="secondary outline">Back to Home</a>
+        <button type="button" class="secondary outline" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="alert-box" role="alert" hidden></div>
+
+    <article>
+      <form id="create-apt-form">
+        <label for="apt-doctor">
+          Doctor & Consultation Fee
+          <select id="apt-doctor" name="doctor_id" required>
+            <option value="" selected disabled>Loading doctors...</option>
+          </select>
+        </label>
+
+        <label for="apt-room">
+          Room
+          <select id="apt-room" name="room_no" required>
+            <option value="" selected disabled>Loading rooms...</option>
+          </select>
+        </label>
+
+        <div class="grid">
+          <label for="apt-date">
+            Date
+            <input type="date" id="apt-date" name="apt_date" required />
+          </label>
+          <label for="apt-hour">
+            Hour (1-hour slot)
+            <select id="apt-hour" name="apt_hour" required></select>
+          </label>
+        </div>
+
+        <label for="apt-description">
+          Reason / Notes (Optional)
+          <textarea
+            id="apt-description"
+            name="description"
+            rows="2"
+            placeholder="Brief reason for visit"
+          ></textarea>
+        </label>
+
+        <p id="slot-status-text"></p>
+
+        <footer>
+          <div class="grid">
+            <button type="button" class="secondary" id="check-slot-btn">
+              Check Availability
+            </button>
+            <button type="submit" id="submit-apt-btn">Book Appointment</button>
+          </div>
+        </footer>
+      </form>
+    </article>
+  </main>
+
+  <div class="bottom-tab-bar">
+    <nav aria-label="Patient navigation">
+      <ul>
+        <li>
+          <a href="patient.html" role="button" class="outline">Home</a>
+        </li>
+        <li>
+          <a href="history.html" role="button" class="outline">History</a>
+        </li>
+        <li>
+          <a href="profile.html" role="button" class="outline">Profile</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script src="scripts/common.js"></script>
+  <script src="scripts/create-appointment.js"></script>
+</body>
+</html>
