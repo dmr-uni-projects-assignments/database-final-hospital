@@ -19,6 +19,7 @@ AUTH_SALT = os.getenv("AUTH_SALT", "dev-clinic-salt")
 router = APIRouter(prefix="/auth", tags=["auth"])
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
 class RequestCodePayload(BaseModel):
     email: EmailStr
 
@@ -59,8 +60,6 @@ class AdminRegisterPayload(BaseModel):
     ward_no: Optional[int] = None
 
     department_id: Optional[int] = None
-    admin_level: Optional[int] = None
-    role_title: Optional[str] = None
 
 
 def generate_pass(user_id: int) -> str:
@@ -85,14 +84,15 @@ def fetch_user_with_roles(user_id: int) -> Optional[dict]:
                 (d.userId IS NOT NULL) AS is_doctor,
                 (n.userId IS NOT NULL) AS is_nurse,
                 (m.userId IS NOT NULL) AS is_management,
-                m.adminLevel,
-                m.departmentId
+                m.departmentId,
+                dept.departmentName AS management_department
             FROM `User` u
             LEFT JOIN Patient p ON p.userId = u.userId
             LEFT JOIN Staff s ON s.userId = u.userId
             LEFT JOIN Doctor d ON d.userId = u.userId
             LEFT JOIN Nurse n ON n.userId = u.userId
             LEFT JOIN Management m ON m.userId = u.userId
+            LEFT JOIN Department dept ON dept.departmentId = m.departmentId
             WHERE u.userId = %s
             """,
             (user_id,),
@@ -139,10 +139,8 @@ def _validate_admin_payload(body: AdminRegisterPayload) -> None:
         raise HTTPException(status_code=422, detail="Missing specialization_id for doctor")
     if body.role == "nurse" and (body.shift_hours is None or body.ward_no is None):
         raise HTTPException(status_code=422, detail="Missing shift_hours or ward_no for nurse")
-    if body.role == "management" and (body.department_id is None or body.admin_level is None):
-        raise HTTPException(
-            status_code=422, detail="Missing department_id or admin_level for management"
-        )
+    if body.role == "management" and body.department_id is None:
+        raise HTTPException(status_code=422, detail="Missing department_id for management")
 
 
 @router.post("/register", status_code=201)
@@ -174,7 +172,9 @@ def register_guest(body: GuestRegisterPayload):
         }
     except IntegrityError as exc:
         conn.rollback()
-        raise HTTPException(status_code=409, detail=f"Email already exists or invalid data: {exc}") from exc
+        raise HTTPException(
+            status_code=409, detail=f"Email already exists or invalid data: {exc}"
+        ) from exc
     except Error as exc:
         conn.rollback()
         raise HTTPException(status_code=500, detail=f"Registration failed: {exc}") from exc
@@ -309,10 +309,10 @@ def register_by_admin(
             elif body.role == "management":
                 cursor.execute(
                     """
-                    INSERT INTO Management (userId, departmentId, adminLevel)
-                    VALUES (%s, %s, %s)
+                    INSERT INTO Management (userId, departmentId)
+                    VALUES (%s, %s)
                     """,
-                    (new_user_id, body.department_id, body.admin_level),
+                    (new_user_id, body.department_id),
                 )
 
         conn.commit()
